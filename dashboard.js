@@ -43,7 +43,7 @@ async function start(){
  all=readSales(await response.text());scope=all.filter(valid)
  const values=k=>[...new Set(all.map(x=>x[k]))].sort()
  cities=values('city');campuses=values('campus');years=values('year').filter(Boolean);bedrooms=values('beds').sort((a,b)=>a-b)
- results=fixed(all);showFixed();scenarios()
+ results=fixed(all);showFixed();scenarios();explore()
  el('status').hidden=true
  }catch(e){console.error(e);el('status').textContent='Unable to load sales. Please refresh to try again.'}
 }
@@ -105,5 +105,68 @@ function scenarios(){
  ['How close to campus can you live within budget?',select('campus','Campus area',campuses,campuses.find(x=>x.includes('Illinois')))+field('budget','Maximum ($)',400000)+field('minimum','Minimum bedrooms',3,'step="1"')]
  ].map(([title,controls],j)=>panel(j+7,title,'','<div class="controls">'+controls+'</div>')).join('')
  for(let i=7;i<=10;i++)bind(el('q'+i),()=>{el('result'+i).innerHTML=scenario(i)})
+}
+const maximum=()=>Math.max(...all.map(x=>x.miles))
+let order='v',direction=-1
+function explore(){
+ const limit=maximum()
+ el('explore').innerHTML=`<div id="stats"></div><div class="layout">
+ <div class="card"><h3>Explore sales</h3><form id="filters">
+ ${select('area','City',['All cities',...cities])}
+ <div class="pair">${select('year','Sale year',['Any',...years])}${select('beds','Bedrooms',['Any',...bedrooms])}</div>
+ <div class="pair">${field('low','Min price ($)',10000)}${field('high','Max price ($)',5000000)}</div>
+ <div class="pair">${['near','far'].map((id,i)=>field(id,(i?'Max':'Min')+' miles',i?limit:0,`max="${limit}" step="0.1"`)+`<input aria-label="${id} distance slider" type="range" id="${id}Slider" min="0" max="${limit}" step=".1">`).join('')}</div>
+ ${select('feature','Basement',['Any','Yes','No','Unknown'])}
+ <button type="button" id="reset">Reset filters</button></form></div>
+ <div class="card"><h3>Campus map</h3>Choose a campus marker, then select a city to filter sales.
+ <div id="map"></div><div id="places"></div><div id="summary"></div></div></div>
+ <details class="card" open><summary>Compare two cities</summary><p>Uses Explore filters except city.</p><div class="pair" id="compare">${['first','second'].map((id,i)=>`<div>${select(id,'City '+(i+1),cities,i?'Urbana, IL':'Champaign, IL')}<p id="${id}Info"></p></div>`).join('')}</div></details>
+ <details class="card" open><summary>Sales by city</summary><table><thead><tr>${['City','Median price','Sales'].map((s,i)=>`<th><button data-key="${['name','v','n'][i]}">${s}<svg viewBox="0 0 12 12" width="12"><path fill="currentColor" d="M1 7h10l-5 5zM1 5h10L6 0z"/></svg></button></th>`).join('')}</tr></thead><tbody id="table"></tbody></table></details>`
+ for(const campus of campuses){
+ const rows=all.filter(x=>x.campus===campus)
+ const names=[...new Set(rows.map(x=>x.city))].sort()
+ const pin=document.createElement('button')
+ pin.className='pin';pin.title=campus;pin.setAttribute('aria-label',campus)
+ pin.style.left=(126+median(rows,'lon'))/60*100+'%'
+ pin.style.top=(50-median(rows,'lat'))/27*100+'%'
+ pin.onclick=()=>{
+ el('places').innerHTML=`<strong>${campus}</strong><div class="controls">${names.map(x=>`<button>${x}</button>`).join('')}</div>`
+ for(const btn of el('places').querySelectorAll('button'))btn.onclick=()=>{el('area').value=btn.textContent;refresh();save()}
+ if(names.length===1)el('places').querySelector('button').click()
+ }
+ el('map').append(pin)
+ }
+ el('filters').onsubmit=e=>e.preventDefault()
+ el('reset').onclick=()=>{el('filters').reset();el('places').replaceChildren();refresh();save()}
+ for(const b of document.querySelectorAll('th button'))b.onclick=()=>{
+ direction=b.dataset.key===order?-direction:1;order=b.dataset.key;refresh()
+ }
+ bind(el('explore'),refresh)
+}
+function refresh(item){
+ for(const k of ['near','far']){
+ const slider=el(k+'Slider')
+ if(item===slider)el(k).value=slider.value
+ else slider.value=val(k)
+ }
+ const pool=scope.filter(x=>(val('year')==='Any'||x.year===val('year'))&&(val('beds')==='Any'||x.beds===+val('beds'))&&(val('feature')==='Any'||x.basement===val('feature'))&&x.price>=+val('low')&&x.price<=+val('high')&&x.miles>=+val('near')&&x.miles<=+val('far'))
+ const rows=val('area')==='All cities'?pool:pool.filter(x=>x.city===val('area'))
+ const stats=[['Sales',num(rows.length)],['Median price',money(median(rows))],['Median days on market',median(rows,'days')??'—'],['Median miles to campus',median(rows,'miles')?.toFixed(2)??'—']]
+ el('stats').innerHTML=stats.map(([k,v])=>`<div>${k}<strong>${v}</strong></div>`).join('')
+ const selected=all.find(x=>x.city===val('area'))?.campus
+ for(const pin of el('map').children)pin.classList.toggle('active',pin.title===selected)
+ const data=group(rows,'city',a=>median(a))
+ el('summary').innerHTML=rows.length?chart(data.slice().sort(descending).slice(0,3),'Highest median prices · '+val('area'),money,()=>false):'<p role="status">'+empty+'</p>'
+ for(const key of ['first','second']){
+ const subset=pool.filter(x=>x.city===val(key))
+ el(key+'Info').innerHTML=`<strong>${money(median(subset))}</strong> median<br>${num(subset.length)} sales`
+ }
+ for(const b of document.querySelectorAll('th button')){
+ const active=b.dataset.key===order
+ b.parentElement.setAttribute('aria-sort',active?(direction>0?'ascending':'descending'):'none')
+ b.querySelector('path').setAttribute('d',active?(direction>0?'M1 9h10L6 3z':'M1 3h10L6 9z'):'M1 7h10l-5 5zM1 5h10L6 0z')
+ }
+ data.sort((a,b)=>direction*(order==='name'?a.name.localeCompare(b.name):a[order]-b[order]))
+ el('table').innerHTML=data.map(x=>`<tr><td>${x.name}</td><td>${money(x.v)}</td><td>${num(x.n)}</td></tr>`).join('')||'<tr><td colspan="3">'+empty+'</td></tr>'
 }
 start()
