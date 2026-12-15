@@ -24,7 +24,7 @@ function answer(text, graph) {
   return `<p class="answer">${text}</p>${graph}`;
 }
 function panel(i, title, body = "", controls = "") {
-  return `<article id="q${i}"><small>Q${i}</small><h3>${title}</h3>${controls}<div id="result${i}">${body}</div></article>`;
+  return `<article id="q${i}"><div class="question"><small>Q${i}</small><h3>${title}</h3></div>${controls}<div id="result${i}">${body}</div></article>`;
 }
 function showFixed() {
   const [a, b, c, d, e, f] = results;
@@ -117,6 +117,7 @@ async function start() {
     showFixed();
     scenarios();
     explore();
+    navigation();
     insights();
     el("status").hidden = true;
     if (location.hash)
@@ -245,7 +246,7 @@ function scenario(i) {
 }
 function scenarios() {
   el("interactive").innerHTML =
-    "<small>Q7 – Q10 / Independent controls</small><h2>Try a scenario</h2>Each selection changes only its own question." +
+    "<small>Q7 – Q10 / Independent controls</small><h2>Try a scenario</h2><p>Each selection changes only its own question.</p>" +
     [
       [
         "Which city is least expensive for this bedroom count?",
@@ -365,7 +366,7 @@ function refresh(item) {
       ? pool
       : pool.filter((x) => x.city === val("area") || x.campus === val("area"));
   const stats = [
-    ["Sales", num(rows.length)],
+    ["Matching sales", num(rows.length)],
     ["Median price", money(median(rows))],
     ["Median days on market", median(rows, "days") ?? "—"],
     ["Median miles to campus", median(rows, "miles")?.toFixed(2) ?? "—"],
@@ -457,4 +458,54 @@ function monthChart(rows, peak) {
  <path d="M15 145H345" stroke="currentColor"/>
  <polyline fill="none" stroke="var(--green)" stroke-width="2" points="${rows.map((x, i) => [15 + i * 30, y(x)].join(",")).join(" ")}"/>
  ${rows.map((x, i) => `<g transform="translate(${15 + i * 30} 0)" text-anchor="middle" fill="currentColor" font-size="11"><circle cy="${y(x)}" r="4" stroke="currentColor" fill="${x.v === peak ? "var(--sun)" : "var(--blue)"}"/><text y="${y(x) - 10}" font-weight="bold">${x.v}</text><text y="164">${x.name.slice(0, 3)}</text></g>`).join("")}</svg></figure>`;
+}
+
+function navigation() {
+  const links = [...document.querySelectorAll(".sections a")];
+  const topics = [
+    "City prices",
+    "Mean vs. median",
+    "City rankings",
+    "Annual change",
+    "Days on market",
+    "Property taxes",
+    "Bedrooms",
+    "Price range",
+    "Monthly sales",
+    "Campus distance",
+  ];
+  const menu = el("jump");
+  el("directory").innerHTML =
+    links.map((link) => link.outerHTML).join("") +
+    topics
+      .map((topic, i) => `<a href="#q${i + 1}"><b>Q${i + 1}</b> ${topic}</a>`)
+      .join("");
+  document.addEventListener("click", (e) => {
+    if (!menu.contains(e.target) || e.target.closest("a")) menu.open = false;
+  });
+  document.addEventListener("keydown", (e) => {
+    if (menu.open && e.key === "Escape") {
+      menu.open = false;
+      menu.querySelector("summary").focus();
+    }
+  });
+  menu.addEventListener("focusout", (e) => {
+    if (e.relatedTarget && !menu.contains(e.relatedTarget)) menu.open = false;
+  });
+  function indicateSection() {
+    const current =
+      links
+        .filter(
+          (link) =>
+            document.querySelector(link.hash).getBoundingClientRect().top <=
+            110,
+        )
+        .pop() || links[0];
+    for (const link of links) {
+      if (link === current) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    }
+  }
+  window.addEventListener("scroll", indicateSection, { passive: true });
+  indicateSection();
 }
