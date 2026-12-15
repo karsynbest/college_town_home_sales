@@ -1214,3 +1214,322 @@ select:hover {
     min-height: 68px;
   }
 }
+
+/* Final reading, keyboard and touch pass */
+.sr,
+.skip:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip:focus {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 40;
+  padding: 14px;
+  background: var(--paper);
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  scroll-margin-block: 14px;
+}
+:where(article, section, #explore, body)[tabindex="-1"]:focus {
+  outline: none;
+}
+#directory a:focus-visible {
+  outline-offset: -3px;
+  background: var(--sun);
+}
+#directory {
+  scroll-padding: 10px;
+  scrollbar-color: var(--green) var(--paper);
+}
+.home,
+nav summary,
+nav button,
+.sections a,
+#directory a,
+th button,
+summary,
+#resetFilters,
+#places button,
+.pair input[type="range"],
+footer a {
+  min-height: 44px;
+}
+.home {
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+}
+#map {
+  container-type: inline-size;
+}
+#map .pin {
+  width: clamp(24px, 9cqw, 36px);
+  height: clamp(24px, 9cqw, 36px);
+}
+#map .pin:focus-visible {
+  outline: 3px solid #173e32;
+  box-shadow: 0 0 0 3px white;
+}
+#map .pin.active {
+  border-color: #173e32;
+}
+#map .pin.active::after {
+  inset: 24%;
+}
+#map .pin:hover {
+  outline: 2px solid #173e32;
+  outline-offset: 2px;
+}
+#mapHint {
+  font-size: 15px;
+  line-height: 1.5;
+}
+#filterStatus:empty {
+  display: none;
+}
+#filterStatus:not(:empty),
+#status:not([hidden]) {
+  background: var(--sun);
+  border-radius: 10px;
+  padding: 16px;
+  font-weight: 650;
+}
+#status:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+#status:not([hidden]):not(:has(button))::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  border-right-color: transparent;
+  animation: loading 1s linear infinite;
+}
+@keyframes loading {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #status::before {
+    animation: none !important;
+  }
+}
+.keyHint {
+  display: none;
+}
+figure:has(:focus-visible) .keyHint {
+  display: block;
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 550;
+  letter-spacing: 0;
+  margin-top: 4px;
+}
+.medianLine {
+  box-shadow: 0 0 0 1px var(--paper);
+  background: var(--paper);
+}
+#tooltip {
+  line-height: 1.4;
+}
+.picker {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+.picker select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  height: 100%;
+  z-index: 1;
+}
+.picker span {
+  display: block;
+  background: var(--paper);
+  border: 1px solid var(--green);
+  color: var(--ink);
+  padding: 10px 32px 10px 12px;
+  min-height: 46px;
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  font-weight: 550;
+}
+.picker::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 6px);
+  right: 14px;
+  width: 8px;
+  height: 8px;
+  border: solid var(--ink);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.picker:has(:focus-visible) span {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+.picker:hover span {
+  border-color: var(--ink);
+}
+input[type="number"],
+select {
+  border-color: var(--green);
+  min-height: 46px;
+}
+#q10 .controls label:first-child {
+  flex: 1 1 280px;
+}
+.controls {
+  align-items: end;
+}
+#places .controls {
+  gap: 10px;
+}
+footer {
+  border-top: 1px solid var(--green);
+  padding-top: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+  font-size: 14px;
+}
+footer a {
+  padding: 10px 0;
+}
+footer span {
+  text-align: right;
+}
+.track i:not(.loss),
+.mark i {
+  background-color: var(--plot-blue);
+}
+:root {
+  --plot-blue: #407793;
+}
+.dark {
+  --plot-blue: #89c4e0;
+}
+.track.split i.loss {
+  background-color: var(--negative);
+}
+.hit .track i:not(.loss),
+.monthly .peak i {
+  background-color: var(--green);
+}
+.monthly .peak i {
+  border-color: var(--ink);
+}
+.medianLine {
+  transform: translateX(-50%);
+  z-index: 2;
+}
+.mark strong {
+  z-index: 3;
+}
+@container (max-width:800px) {
+  .medianLine {
+    transform: translateY(-50%);
+  }
+  .mark {
+    height: 44px;
+  }
+}
+@media (max-width: 700px) {
+  #q10 .controls label:first-child {
+    flex-basis: 100%;
+  }
+  #q10 .controls label:not(:first-child),
+  #q8 .controls label {
+    flex: 1 1 135px;
+  }
+  .controls input {
+    width: 100%;
+  }
+  #q9 .controls label {
+    flex: 1 1 170px;
+  }
+  .layout {
+    gap: 0;
+  }
+  .layout .card,
+  section article {
+    padding: 18px;
+  }
+  #stats {
+    font-size: 14px;
+  }
+  #stats strong {
+    font-size: clamp(24px, 7vw, 34px);
+  }
+  #stats div {
+    padding: 0 7%;
+  }
+  .card summary {
+    font-size: 20px;
+  }
+  .card td,
+  .card th {
+    padding: 10px 3px;
+    font-size: 14px;
+  }
+  th button {
+    white-space: normal;
+  }
+  #insights table {
+    font-size: 14px;
+  }
+  #insights td,
+  #insights th {
+    padding: 10px 2px;
+  }
+  #directory a {
+    min-height: 46px;
+  }
+}
+@media (max-width: 370px) {
+  .layout .card {
+    padding: 14px;
+  }
+  .pair {
+    gap: 10px;
+  }
+  input[type="number"] {
+    padding: 7px;
+  }
+  .card th button {
+    font-size: 13px;
+  }
+}
+@media (forced-colors: active) {
+  .picker select {
+    position: static;
+    opacity: 1;
+  }
+  .picker span,
+  .picker::after {
+    display: none;
+  }
+  .track i,
+  .mark i,
+  .pin {
+    border: 2px solid ButtonText;
+  }
+}

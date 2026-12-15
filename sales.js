@@ -47,7 +47,12 @@ function readSales(csv) {
       month: +x.sale_date.slice(5, 7),
       price: +x.sale_price,
       beds: +x.beds,
-      miles: +x.miles_to_campus,
+      miles:
+        x.miles_to_campus?.trim() &&
+        Number.isFinite(+x.miles_to_campus) &&
+        +x.miles_to_campus >= 0
+          ? +x.miles_to_campus
+          : null,
       lat: +x.latitude,
       lon: +x.longitude,
       basement: { 1: "Yes", 0: "No" }[x.has_basement] || "Unknown",

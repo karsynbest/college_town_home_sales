@@ -234,9 +234,94 @@ for i, k, x in [
     (pick if i in (7, 9) else fill)(k, x)
     assert old[0] != p.inner_text(answer) and old[1] != p.inner_html(chart)
     assert fixed == p.inner_html("#analysis")
-for w in [320, 390, 768, 1440]:
+for w in [320, 360, 370, 375, 390, 414, 600, 768, 820, 921, 1024, 1440]:
     p.set_viewport_size({"width": w, "height": 900})
     assert p.evaluate("document.documentElement.scrollWidth") <= w
+    assert p.evaluate("""()=>{
+      const pins=Array.from(document.querySelectorAll('.pin'),x=>x.getBoundingClientRect())
+      return pins.every((r,i)=>r.width>=24 && r.height>=24 &&
+        pins.slice(i+1).every(t=>t.right<=r.left || t.left>=r.right || t.bottom<=r.top || t.top>=r.bottom))
+    }"""), w
+# Verify keyboard-only access, including entry and exit from a chart.
+p.set_viewport_size(dict(width=390, height=740))
+p.goto("http://127.0.0.1:3000/")
+p.wait_for_selector("#table tr")
+p.mouse.move(0, 0)
+press = p.keyboard.press
+press("Tab")
+assert p.locator(".skip:focus-visible").count()
+press("Enter")
+press("Tab")
+assert p.locator("#area:focus-visible").count()
+p.locator("#jump summary").focus()
+press("Enter")
+press("Escape")
+assert p.locator("#jump summary:focus").count()
+press("Enter")
+for _ in range(15):
+    press("Tab")
+assert p.locator('#directory a[href="#q10"]:focus').count()
+press("Enter")
+press("Tab")
+assert p.locator("#campus:focus-visible").count()
+for _ in range(3):
+    press("Tab")
+assert p.locator("#q10 .mark:first-child:focus-visible").count()
+press("ArrowDown")
+assert p.locator("#q10 .mark:nth-child(2):focus-visible").count()
+press("End")
+assert p.locator("#q10 .mark:focus").get_attribute("data-tip").startswith("15 to")
+press("Home")
+press("Tab")
+assert not p.locator("#q10 :focus").count()
+print("Keyboard-only jump, skip, Escape and chart navigation passed")
+
+# Substitute distances only inside this test page. No files are changed.
+assert (
+    db.execute(
+        "select count(*) from home_sales where miles_to_campus is null"
+    ).fetchone()[0]
+    == 0
+)
+assert p.evaluate(
+    """()=>readSales('miles_to_campus,sale_date\\n,2025-01-01\\n0,2025-01-01\\ninvalid,2025-01-01').map(x=>x.miles)"""
+) == [None, 0, None]
+for distances in [[None, None], [None, 0, 5.5], [1.2, 3.3], [9.3, 10.6], [15.1]]:
+    p.evaluate(
+        """distances=>{
+ const base=scope.find(x=>x.campus===val('campus') && x.beds>=3 && x.price<=400000)
+ scope=distances.map(miles=>({...base,miles}))
+ el('budget').dispatchEvent(new Event('input'))
+ }""",
+        distances,
+    )
+    result = p.evaluate("query(10)")
+    measured = [n for n in distances if n is not None]
+    assert result["n"] == len(distances) and sum(result["bins"]) == len(measured)
+    if not measured:
+        assert (
+            "No distances" in p.inner_text("#result10")
+            and not p.locator("#q10 figure").count()
+        )
+        continue
+    expected = statistics.median(measured)
+    assert math.isclose(expected, result["v"])
+    if None in distances:
+        assert "Missing distances: 1" in p.inner_text("#result10")
+    for width in [320, 390, 768, 1024, 1440]:
+        p.set_viewport_size(dict(width=width, height=900))
+        delta = p.evaluate(
+            """value=>{
+   const line=document.querySelector('#q10 .medianLine').getBoundingClientRect()
+   const bin=document.querySelectorAll('#q10 .mark')[Math.floor(value)].getBoundingClientRect()
+   const fraction=value-Math.floor(value)
+   return line.width>line.height ? line.y+line.height/2-(bin.y+bin.height*fraction) : line.x+line.width/2-(bin.x+bin.width*fraction)
+  }""",
+            expected,
+        )
+        assert abs(delta) < 0.5, (width, expected, delta)
+print("Q10 missing values and 20 bin-relative marker placements passed")
+
 assert not errors, errors
 print("All four answers and charts updated. No page errors or horizontal overflow.")
 browser.close()

@@ -75,7 +75,7 @@ function answer(text, graph) {
   return `<p class="answer">${text}</p>${graph}`;
 }
 function panel(i, title, body = "", controls = "") {
-  return `<article id="q${i}"><div class="question"><small>Q${i}</small><h3>${title}</h3></div>${controls}<div id="result${i}">${body}</div></article>`;
+  return `<article id="q${i}"><div class="question"><small>Q${i}</small><h3>${title}</h3></div>${controls}<span class="sr" role="status" id="announce${i}"></span><div id="result${i}">${body}</div></article>`;
 }
 function showFixed() {
   const [a, b, c, d, e, f] = results;
@@ -174,15 +174,19 @@ async function start() {
     showFixed();
     scenarios();
     explore();
+    locationPickers();
     navigation();
+    chartKeys(el("analysis"));
     insights();
     el("status").hidden = true;
     if (location.hash)
       document.getElementById(location.hash.slice(1))?.scrollIntoView();
   } catch (e) {
     console.error(e);
-    el("status").textContent =
-      "Unable to load sales. Please refresh to try again.";
+    el("status").hidden = false;
+    el("status").innerHTML =
+      'Unable to load home sales. Check your connection. <button type="button">Try again</button>';
+    el("status").querySelector("button").onclick = () => location.reload();
   }
 }
 const initial = new URLSearchParams(location.search);
@@ -249,11 +253,15 @@ function query(i) {
       x.price <= +val("budget") &&
       x.beds >= +val("minimum"),
   );
-  const bins = Array(
-    Math.floor(Math.max(...scope.map((x) => x.miles))) + 1,
-  ).fill(0);
-  for (const x of rows) bins[Math.floor(x.miles)]++;
-  return { v: median(rows, "miles"), n: rows.length, bins };
+  const measured = rows.filter((x) => Number.isFinite(x.miles));
+  const bins = Array(Math.floor(maximum() / binMiles) + 1).fill(0);
+  for (const x of measured) bins[Math.floor(x.miles / binMiles)]++;
+  return {
+    v: median(measured, "miles"),
+    n: rows.length,
+    missing: rows.length - measured.length,
+    bins,
+  };
 }
 const empty =
   "No matching sales. Try widening the range or changing the selection.";
@@ -267,9 +275,22 @@ function scenario(i) {
     return answer("Enter valid amounts with the lower limit first.", "");
   const a = query(i);
   if (i === 10) {
-    if (!a.n) return answer(empty, "");
+    if (!a.n)
+      return answer(
+        "No matching sales. Raise the budget or lower the bedroom minimum.",
+        "",
+      );
+    const count = `${num(a.n)} qualifying ${a.n === 1 ? "sale" : "sales"} near ${val("campus")}.`;
+    if (a.v === null)
+      return answer(
+        `${count} No distances were reported, so the median and histogram are unavailable.`,
+        "",
+      );
+    const note = a.missing
+      ? ` The median and chart use ${num(a.n - a.missing)} reported distances. Missing distances: ${num(a.missing)}.`
+      : "";
     return answer(
-      `${num(a.n)} qualifying sales near ${val("campus")} have a median distance of ${+a.v.toFixed(2)} miles.`,
+      `${count} Median distance to campus is ${+a.v.toFixed(2)} miles.${note}`,
       distanceChart(a),
     );
   }
@@ -336,24 +357,35 @@ function scenarios() {
       .join("");
   for (let i = 7; i <= 10; i++)
     bind(el("q" + i), () => {
-      el("result" + i).innerHTML = scenario(i);
+      const result = el("result" + i);
+      result.innerHTML = scenario(i);
+      el("announce" + i).textContent =
+        result.querySelector(".answer").textContent;
+      chartKeys(result);
     });
 }
-const maximum = () => Math.max(...all.map((x) => x.miles));
+const binMiles = 1;
+function maximum() {
+  return all.reduce(
+    (max, x) => (Number.isFinite(x.miles) ? Math.max(max, x.miles) : max),
+    0,
+  );
+}
 let order = "v",
   direction = -1;
 function explore() {
   const limit = maximum();
-  el("explore").innerHTML = `<div id="stats"></div><div class="layout">
+  el("explore").innerHTML =
+    `<h2 class="sr">Explore the market</h2><div id="stats" role="status" aria-atomic="true"></div><div class="layout">
  <div class="card"><h3>Explore sales</h3><form id="filters">
  ${select("area", "City or campus", ["All cities", ...cities, ...campuses])}
  <div class="pair">${select("year", "Sale year", ["Any", ...years])}${select("beds", "Bedrooms", ["Any", ...bedrooms])}</div>
  <div class="pair">${field("low", "Min price ($)", 10000)}${field("high", "Max price ($)", 5000000)}</div>
  <div class="pair">${["near", "far"].map((id, i) => field(id, (i ? "Max" : "Min") + " miles", i ? limit : 0, `max="${limit}" step="0.1"`) + `<input aria-label="${id} distance slider" type="range" id="${id}Slider" min="0" max="${limit}" step=".1">`).join("")}</div>
  ${select("feature", "Basement", ["Any", "Yes", "No", "Unknown"])}
- <button type="button" id="resetFilters">Reset filters</button></form></div>
+ <div id="filterStatus" role="status"></div><button type="button" id="resetFilters">Reset filters</button></form></div>
  <div class="card"><h3>Campus map</h3><span id="mapHint">Select a campus to filter sales, then narrow by city.</span>
- <div id="map"></div><div id="places"></div><div id="summary"></div></div></div>
+ <div id="map" role="group" aria-label="Filter by campus"></div><div id="places"></div><div id="summary"></div></div></div>
  <details class="card" open><summary>Compare two cities</summary><p>Uses Explore filters except location.</p><div class="pair" id="compare">${["first", "second"].map((id, i) => `<div>${select(id, "City " + (i + 1), cities, i ? "Urbana, IL" : "Champaign, IL")}<p id="${id}Info"></p></div>`).join("")}</div></details>
  <details class="card" open><summary>Sales by city</summary><table><thead><tr>${["City", "Median price", "Sales"].map((s, i) => `<th><button data-key="${["name", "v", "n"][i]}">${s}<svg viewBox="0 0 12 12" width="12"><path fill="currentColor" d="M1 7h10l-5 5zM1 5h10L6 0z"/></svg></button></th>`).join("")}</tr></thead><tbody id="table"></tbody></table></details>`;
   const stems = [];
@@ -374,7 +406,7 @@ function explore() {
       Carolina: [91, 66],
       Florida: [77, 86],
       Georgia: [61, 68],
-      Illinois: [52, 50],
+      Illinois: [49, 50],
       Michigan: [74, 13],
       Virginia: [91, 44],
       Wisconsin: [57, 12],
@@ -423,6 +455,8 @@ function explore() {
   bind(el("explore"), refresh);
 }
 function refresh(item) {
+  for (const picker of document.querySelectorAll(".picker select"))
+    picker.nextElementSibling.textContent = picker.value;
   if (item?.id === "area") el("places").replaceChildren();
   for (const k of ["near", "far"]) {
     const slider = el(k + "Slider");
@@ -434,6 +468,7 @@ function refresh(item) {
     const k = item?.id.startsWith("near") ? "far" : "near";
     el(k + "Slider").value = el(k).value = val(k === "near" ? "far" : "near");
   }
+  const fullDistance = +val("near") === 0 && +val("far") === maximum();
   const pool = scope.filter(
     (x) =>
       (val("year") === "Any" || x.year === val("year")) &&
@@ -441,13 +476,20 @@ function refresh(item) {
       (val("feature") === "Any" || x.basement === val("feature")) &&
       x.price >= +val("low") &&
       x.price <= +val("high") &&
-      x.miles >= +val("near") &&
-      x.miles <= +val("far"),
+      (x.miles === null
+        ? fullDistance
+        : x.miles >= +val("near") && x.miles <= +val("far")),
   );
   const rows =
     val("area") === "All cities"
       ? pool
       : pool.filter((x) => x.city === val("area") || x.campus === val("area"));
+  const feedback = el("filterStatus");
+  feedback.textContent = rows.length
+    ? ""
+    : +val("low") > +val("high")
+      ? "Minimum price exceeds maximum. Adjust the price range."
+      : "No matching sales. Widen the filters or reset to see all sales.";
   const stats = [
     ["Matching sales", num(rows.length)],
     ["Median price", money(median(rows))],
@@ -474,6 +516,7 @@ function refresh(item) {
         (x) => x.v === Math.max(...data.map((d) => d.v)),
       )
     : '<p role="status">' + empty + "</p>";
+  chartKeys(el("summary"));
   for (const key of ["first", "second"]) {
     const subset = pool.filter((x) => x.city === val(key));
     el(key + "Info").innerHTML =
@@ -543,7 +586,9 @@ function series(title, category, items, medianMiles = null) {
   const monthly = medianMiles === null;
   const maximum = scale(Math.max(...items.map((d) => d.count)), 4, true);
   const step = 100 / items.length;
-  const medianPosition = medianMiles * step;
+  // The full axis spans the outer bin edges. Both orientations use the same fraction.
+  const distanceSpan = items.length * binMiles;
+  const medianPosition = monthly ? null : (100 * medianMiles) / distanceSpan;
   const line = monthly
     ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${items.map((d, i) => [(i + 0.5) * step, 100 - (100 * d.count) / maximum].join(",")).join(" ")}" fill="none" stroke="var(--green)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>`
     : "";
@@ -573,7 +618,7 @@ function distanceChart(a) {
     "Distance to campus (miles)",
     a.bins.map((count, i) => ({
       name: `${i} to under ${i + 1} miles`,
-      label: `${i}–${i + 1}`,
+      label: `${i * binMiles}–${(i + 1) * binMiles}`,
       count,
     })),
     a.v,
@@ -599,6 +644,15 @@ function navigation() {
     topics
       .map((topic, i) => `<a href="#q${i + 1}"><b>Q${i + 1}</b> ${topic}</a>`)
       .join("");
+  document.querySelectorAll("nav a,.skip,footer a").forEach((link) =>
+    link.addEventListener("click", () => {
+      const target = document.getElementById(link.hash.slice(1));
+      if (!target) return;
+      menu.open = false;
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+    }),
+  );
   menu.addEventListener("toggle", () => {
     if (menu.open) el("directory").scrollTop = 0;
   });
@@ -671,3 +725,64 @@ for (const event of ["pointerout", "focusout", "scroll", "resize"])
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") dismiss();
 });
+
+// Keep long charts to one Tab stop while allowing every value to be read.
+function chartKeys(root) {
+  for (const figure of root.querySelectorAll("figure")) {
+    const entries = [...figure.querySelectorAll("[data-tip]")];
+    if (!entries.length) continue;
+    entries.forEach((entry, i) => {
+      entry.tabIndex = i === 0 ? 0 : -1;
+      entry.setAttribute("role", "img");
+      entry.setAttribute("aria-label", entry.dataset.tip);
+    });
+    const help = document.createElement("span");
+    help.className = "keyHint";
+    help.textContent = "Use arrow keys to explore values";
+    figure.querySelector("figcaption").append(help);
+    figure.addEventListener("focusin", (event) => {
+      if (entries.includes(event.target))
+        for (const item of entries)
+          item.tabIndex = item === event.target ? 0 : -1;
+    });
+    figure.addEventListener("keydown", (event) => {
+      const i = entries.indexOf(event.target);
+      const to = {
+        ArrowDown: i + 1,
+        ArrowRight: i + 1,
+        ArrowUp: i - 1,
+        ArrowLeft: i - 1,
+        Home: 0,
+        End: entries.length - 1,
+      }[event.key];
+      if (
+        i < 0 ||
+        to === undefined ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey
+      )
+        return;
+      event.preventDefault();
+      entries[Math.max(0, Math.min(entries.length - 1, to))].focus();
+    });
+  }
+}
+
+// Keep the native picker and allow the selected campus or city to wrap.
+function locationPickers() {
+  for (const id of ["area", "town", "campus", "first", "second"]) {
+    const picker = el(id);
+    const wrap = document.createElement("span");
+    wrap.className = "picker";
+    const display = document.createElement("span");
+    display.setAttribute("aria-hidden", "true");
+    picker.before(wrap);
+    wrap.append(picker, display);
+    display.textContent = picker.value;
+    picker.addEventListener(
+      "input",
+      () => (display.textContent = picker.value),
+    );
+  }
+}

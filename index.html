@@ -10,6 +10,7 @@
     <script defer src="dashboard.js"></script>
   </head>
   <body id="top">
+    <a class="skip" href="#explore">Skip to sales filters</a>
     <main>
       <nav aria-label="Main">
         <a class="home" href="#top" aria-label="Back to top"
@@ -36,8 +37,13 @@
         <h1>College Town Home Sales</h1>
         <p>Compare home prices, time on the market and distance to campus.</p>
       </header>
-      <p role="status" id="status">Loading home sales…</p>
-      <div id="explore"></div>
+      <p role="status" id="status">
+        Loading home sales and calculating results…
+      </p>
+      <noscript
+        >Turn on JavaScript to explore sales and view the answers.</noscript
+      >
+      <div id="explore" tabindex="-1"></div>
       <section id="analysis">
         <small>Q1 – Q6 &nbsp; / &nbsp; Fixed results</small>
         <h2>Market analysis</h2>
@@ -58,7 +64,10 @@
             sales). Each listing ID counts once, even at repeated addresses.
             City includes state. Campus uses the nearest university. Map pins
             show median sale coordinates for each campus area, and distances are
-            straight-line miles to its landmark.
+            straight-line miles to its landmark. Q10 counts all qualifying
+            sales. Only reported distances contribute to the median and chart.
+            Explore excludes missing distances when a narrower distance range is
+            selected.
           </p>
           <h3>Dates and missing values</h3>
           <p>
@@ -89,6 +98,9 @@
           </p>
         </article>
       </section>
+      <footer>
+        <a href="#top">Back to top ↑</a><span>College Town Home Sales</span>
+      </footer>
     </main>
   </body>
 </html>
