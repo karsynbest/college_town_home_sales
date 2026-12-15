@@ -1,11 +1,77 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>College Town Home Sales</title><link rel="stylesheet" href="styles.css">
-<script defer src="sales.js"></script><script defer src="dashboard.js"></script></head>
-<body><main>
-<nav><a href="#explore">Explore</a><a href="#analysis">Analysis</a><a href="#interactive">Scenarios</a><a href="#insights">Insights</a><a href="#methods">Methods</a><button id="mode">Dark mode</button></nav>
-<header><small>Housing research &nbsp; / &nbsp; Campus markets</small><h1>College Town Home Sales</h1>Compare prices, market speed and the distance from home to campus.</header>
-<p role="status" id="status">Loading home sales…</p>
-<div id="explore"></div>
-<section id="analysis"><small>Q1 – Q6 &nbsp; / &nbsp; Fixed results</small><h2>Market analysis</h2>These results use the full dataset under each question’s rules. Filters won’t change them.</section>
-<section id="interactive"></section><section id="insights"></section><section id="methods"></section>
-</main></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>College Town Home Sales</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script defer src="sales.js"></script>
+    <script defer src="dashboard.js"></script>
+  </head>
+  <body>
+    <main>
+      <nav>
+        <a href="#explore">Explore</a><a href="#analysis">Analysis</a
+        ><a href="#interactive">Scenarios</a><a href="#insights">Insights</a
+        ><a href="#methods">Methods</a><button id="mode">Dark mode</button>
+      </nav>
+      <header>
+        <small>Housing research &nbsp; / &nbsp; Campus markets</small>
+        <h1>College Town Home Sales</h1>
+        Compare prices, market speed and the distance from home to campus.
+      </header>
+      <p role="status" id="status">Loading home sales…</p>
+      <div id="explore"></div>
+      <section id="analysis">
+        <small>Q1 – Q6 &nbsp; / &nbsp; Fixed results</small>
+        <h2>Market analysis</h2>
+        These results use the full dataset under each question’s rules. Filters
+        won’t change them.
+      </section>
+      <section id="interactive"></section>
+      <section id="insights"></section>
+      <section id="methods">
+        <h2>Data and methods</h2>
+        <article>
+          <h3>Which sales count?</h3>
+          <p>
+            Explore and Q1–Q10 use sale prices from $10,000 through $5,000,000
+            inclusive, except Q2 (all sales), Q3 (both scopes) and Q9 (all dated
+            sales). Each listing ID counts once, even at repeated addresses.
+            City includes state. Campus uses the nearest university. Map pins
+            show median sale coordinates for each campus area, and distances are
+            straight-line miles to its landmark.
+          </p>
+          <h3>Dates and missing values</h3>
+          <p>
+            Year and month come from the closing date. Days on market run from
+            listing to contract, including same-day contracts as zero. Missing
+            dates exclude a sale only from measures requiring them. Unlisted
+            homes can be underrepresented. Blank basement values are unknown. A
+            dash means no usable observations. Date coverage may be partial,
+            especially at the beginning and end of the sample.
+          </p>
+          <h3>Prices and taxes</h3>
+          <p>
+            We use the middle sorted value or average the middle pair. Q2
+            divides the mean minus the median by the median. Q3 ranks means
+            before rounding. Q4 measures change relative to the 2024 median. Q6
+            divides summed annual taxes by summed prices for sales with tax
+            above zero and strictly below 10% of price. User limits include
+            endpoints. Results use full precision before display.
+          </p>
+          <p>
+            Source —
+            <a href="docs/data_description_sheet.md"
+              >College-town home sales dataset, version 1.0 (2026)</a
+            >, University of Illinois-Deloitte Foundation Center for Business
+            Emerging Technologies. Collected March 2026 from public listings.
+            Values are unverified. State boundaries via US Atlas, U.S. Census
+            Bureau.
+          </p>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>
