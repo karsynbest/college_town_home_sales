@@ -1,46 +1,11 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>College Town Home Sales</title>
-  <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="styles.css">
-  <script src="dashboard.js" defer></script>
-</head>
-<body>
-  <main>
-    <header>
-      <p class="eyebrow">A view of the local housing market</p>
-      <h1>College Town<br>Home Sales<span aria-hidden="true">.</span></h1>
-      <p class="intro">Explore what homes sold for across college towns, one city at a time.</p>
-    </header>
-
-    <section class="overview" aria-label="Dataset overview" hidden id="overview">
-      <div><span class="metric" id="sales-total"></span><span>Included sales</span></div>
-      <div><span class="metric" id="cities-total"></span><span>Cities &amp; towns</span></div>
-      <div><span class="metric" id="states-total"></span><span>States</span></div>
-    </section>
-
-    <section class="results" aria-labelledby="results-heading">
-      <div class="section-heading"><h2 id="results-heading">Sales by city</h2><span>Prices in US dollars</span></div>
-      <p id="status" role="status">Loading home sales…</p>
-      <table id="city-table" hidden>
-        <caption class="visually-hidden">Median sale price and number of sales by city and state, for sales from $10,000 through $5,000,000.</caption>
-        <thead><tr><th scope="col">City / State</th><th scope="col" class="number">Median sale price</th><th scope="col" class="number">Sales</th></tr></thead>
-        <tbody id="city-rows"></tbody>
-      </table>
-      <noscript><p>Enable JavaScript to load the city figures from the CSV dataset.</p></noscript>
-    </section>
-
-    <aside class="notes" aria-labelledby="notes-heading">
-      <h2 id="notes-heading">How to read these numbers</h2>
-      <p>Sales from $10,000 through $5,000,000 are included.</p>
-      <p>The median is the middle sale price after sorting; for an even number of sales, it is the average of the two middle prices. Prices are rounded to whole dollars. Each row in the dataset counts as one sale; repeated addresses are retained.</p>
-      <p>These figures describe the sales in this dataset, not all sales in each city. Values are reported by the source and have not been verified against county records. Dates, property types, and physical characteristics are not used to filter these figures.</p>
-      <a href="docs/data_description_sheet.md">Read the full data notes <span aria-hidden="true">↗</span></a>
-    </aside>
-    <footer>Source: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</footer>
-  </main>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>College Town Home Sales</title><link rel="stylesheet" href="styles.css">
+<script defer src="sales.js"></script><script defer src="dashboard.js"></script></head>
+<body><main>
+<nav><a href="#explore">Explore</a><a href="#analysis">Analysis</a><a href="#interactive">Scenarios</a><a href="#insights">Insights</a><a href="#methods">Methods</a><button id="mode">Dark mode</button></nav>
+<header><small>Housing research &nbsp; / &nbsp; Campus markets</small><h1>College Town Home Sales</h1>Compare prices, market speed and the distance from home to campus.</header>
+<p role="status" id="status">Loading home sales…</p>
+<div id="explore"></div>
+<section id="analysis"><small>Q1 – Q6 &nbsp; / &nbsp; Fixed results</small><h2>Market analysis</h2>These results use the full dataset under each question’s rules. Filters won’t change them.</section>
+<section id="interactive"></section><section id="insights"></section><section id="methods"></section>
+</main></body></html>
