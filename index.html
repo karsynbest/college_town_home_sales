@@ -26,7 +26,7 @@
       <div class="section-heading"><h2 id="results-heading">Sales by city</h2><span>Prices in US dollars</span></div>
       <p id="status" role="status">Loading home sales…</p>
       <table id="city-table" hidden>
-        <caption class="visually-hidden">Median sale price and number of sales by city and state, excluding sales below $10,000.</caption>
+        <caption class="visually-hidden">Median sale price and number of sales by city and state, for sales from $10,000 through $5,000,000.</caption>
         <thead><tr><th scope="col">City / State</th><th scope="col" class="number">Median sale price</th><th scope="col" class="number">Sales</th></tr></thead>
         <tbody id="city-rows"></tbody>
       </table>
@@ -35,7 +35,7 @@
 
     <aside class="notes" aria-labelledby="notes-heading">
       <h2 id="notes-heading">How to read these numbers</h2>
-      <p>Sales under $10,000 are excluded from both the median price and the sales count. Sales at $10,000 or more are included, with no upper price limit.</p>
+      <p>Sales from $10,000 through $5,000,000 are included.</p>
       <p>The median is the middle sale price after sorting; for an even number of sales, it is the average of the two middle prices. Prices are rounded to whole dollars. Each row in the dataset counts as one sale; repeated addresses are retained.</p>
       <p>These figures describe the sales in this dataset, not all sales in each city. Values are reported by the source and have not been verified against county records. Dates, property types, and physical characteristics are not used to filter these figures.</p>
       <a href="docs/data_description_sheet.md">Read the full data notes <span aria-hidden="true">↗</span></a>

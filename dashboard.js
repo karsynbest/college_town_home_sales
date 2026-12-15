@@ -40,7 +40,7 @@ function summarize(rows) {
     const [city, state, rawPrice] = columns.map(index => record[index]);
     const price = Number(rawPrice);
     if (!rawPrice?.trim() || !Number.isFinite(price)) throw new Error('Invalid sale price');
-    if (price < 10000) continue;
+    if (price < 10000 || price > 5000000) continue;
     if (!city || !state) throw new Error('Missing city or state');
     const key = JSON.stringify([city, state]);
     if (!groups.has(key)) groups.set(key, { city, state, prices: [] });
