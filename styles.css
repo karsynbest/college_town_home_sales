@@ -9,3 +9,7 @@ figure{margin:0}figcaption{font-weight:bold;padding:12px 0}.answer{background:va
 .row svg{width:100%;max-height:22px}
 button,input,select{border:1px solid var(--blue);border-radius:9px;background:var(--paper);color:inherit;font:inherit;padding:9px;max-width:100%}button,select{cursor:pointer}label{display:grid;gap:5px;font-size:14px;font-weight:600;min-width:0}input{min-width:0;width:145px}
 @media(max-width:700px){.row{grid-template-columns:1fr auto;gap:8px;font-size:12px}.row .track,.row svg{grid-row:2;grid-column:1/-1}.row strong{max-width:145px;text-align:right}nav{gap:12px;font-size:13px}}
+.dot i{position:relative;background:none!important}.dot i:after{content:'';position:absolute;right:-6px;top:-1px;background:var(--green);width:12px;height:12px;border-radius:50%}
+.hist{display:flex;position:relative;align-items:end;font-size:12px;text-align:center;margin:20px 0}.hist div{flex:1;min-width:0}.hist i{display:block;background:var(--blue);margin:4px 1px}.hist em{position:absolute;top:0;bottom:20px;border-left:3px dashed var(--ink)}
+@media(min-width:701px){.row{grid-template-columns:27% 1fr 175px}#q2 .row{grid-template-columns:24% 1fr 240px}.row strong{text-align:right}}
+@media(max-width:620px){.hist span{writing-mode:vertical-rl;transform:rotate(180deg)}}

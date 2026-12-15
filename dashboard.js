@@ -43,8 +43,67 @@ async function start(){
  all=readSales(await response.text());scope=all.filter(valid)
  const values=k=>[...new Set(all.map(x=>x[k]))].sort()
  cities=values('city');campuses=values('campus');years=values('year').filter(Boolean);bedrooms=values('beds').sort((a,b)=>a-b)
- results=fixed(all);showFixed()
+ results=fixed(all);showFixed();scenarios()
  el('status').hidden=true
  }catch(e){console.error(e);el('status').textContent='Unable to load sales. Please refresh to try again.'}
+}
+const initial=new URLSearchParams(location.search)
+function select(id,label,options,value){
+ return `<label>${label}<select id="${id}">${options.map(x=>`<option ${value===x?'selected':''}>${x}</option>`).join('')}</select></label>`
+}
+function field(id,label,value,extra='step="any"'){
+ return `<label>${label}<input id="${id}" type="number" min="0" value="${value}" ${extra}></label>`
+}
+const val=id=>el(id).value
+function save(){
+ const params=new URLSearchParams()
+ for(const item of document.querySelectorAll('select,input[type=number]'))params.set(item.id,item.value)
+ history.replaceState(null,'','?'+params+location.hash)
+}
+function bind(root,update){
+ for(const item of root.querySelectorAll('input,select')){
+ if(initial.has(item.id)){
+ item.value=initial.get(item.id)
+ if(!item.value)item.value=item.defaultValue||item.querySelector('option')?.value||''
+ }
+ item.oninput=()=>{update(item);save()}
+ }
+ update()
+}
+const months='January February March April May June July August September October November December'.split(' ')
+function query(i){
+ if(i===7)return group(scope.filter(x=>x.beds===+val('exact')),'city',a=>median(a),cities)
+ if(i===8)return group(scope.filter(x=>x.days!==null&&x.price>=+val('from')&&x.price<=+val('to')),'city',a=>median(a,'days'),cities)
+ if(i===9)return group(all.filter(x=>x.city===val('town')&&x.year===val('period')),'month',a=>a.length,months.map((_,i)=>i+1)).map((x,i)=>({...x,name:months[i]}))
+ const rows=scope.filter(x=>x.campus===val('campus')&&x.price<=+val('budget')&&x.beds>=+val('minimum'))
+ const bins=Array(Math.floor(Math.max(...scope.map(x=>x.miles)))+1).fill(0)
+ for(const x of rows)bins[Math.floor(x.miles)]++
+ return {v:median(rows,'miles'),n:rows.length,bins}
+}
+const empty='No matching sales. Try widening the range or changing the selection.'
+function scenario(i){
+ if([...el('q'+i).querySelectorAll('input')].some(x=>!x.value||!x.validity.valid)||i===8&&+val('from')>+val('to'))return answer('Enter valid amounts with the lower limit first.','')
+ const a=query(i)
+ if(i===10){
+ if(!a.n)return answer(empty,'')
+ const max=Math.max(...a.bins)
+ return answer(`${num(a.n)} qualifying sales near ${val('campus')} have a median distance of ${+a.v.toFixed(2)} miles.`,`<figure><figcaption>Sales by distance · One-mile intervals from campus</figcaption><div class="hist">${a.bins.map((n,j)=>`<div><span>${n}</span><i style="height:${125*n/max}px"></i>${j}</div>`).join('')}<em style="left:${100*a.v/a.bins.length}%"></em></div>Interval start (miles) · Vertical line marks the median</figure>`)
+ }
+ if(i===9){
+ const peak=Math.max(...a.map(x=>x.v))
+ return answer(peak?`${val('town')} in ${val('period')} — ${winners(a,peak)} recorded the most sales (${peak}).`:empty,chart(a,'Monthly sales · January to December',num,x=>peak&&x.v===peak))
+ }
+ const sorted=a.sort((x,y)=>(x.v??Infinity)-(y.v??Infinity))
+ const format=i===7?money:duration
+ return answer(sorted[0].n?`${i===7?'Lowest median price':'Shortest median time on market'} — ${extremes(sorted,format)}.`:empty,chart(sorted,i===7?'City median price (USD) · Sales':'City median days on market · Sales',format,x=>x.n&&x.v===sorted[0].v,x=>' · '+num(x.n)+' sales',i===7?'bar':'dot'))
+}
+function scenarios(){
+ el('interactive').innerHTML='<small>Q7 – Q10 / Independent controls</small><h2>Try a scenario</h2>Each selection changes only its own question.'+[
+ ['Which city is least expensive for this bedroom count?',select('exact','Exact bedrooms',bedrooms,3)],
+ ['Which city goes under contract fastest in this price range?',field('from','Minimum ($)',200000)+field('to','Maximum ($)',400000)],
+ ['Which month had the most sales?',select('town','City',cities,'Champaign, IL')+select('period','Sale year',years,'2025')],
+ ['How close to campus can you live within budget?',select('campus','Campus area',campuses,campuses.find(x=>x.includes('Illinois')))+field('budget','Maximum ($)',400000)+field('minimum','Minimum bedrooms',3,'step="1"')]
+ ].map(([title,controls],j)=>panel(j+7,title,'','<div class="controls">'+controls+'</div>')).join('')
+ for(let i=7;i<=10;i++)bind(el('q'+i),()=>{el('result'+i).innerHTML=scenario(i)})
 }
 start()
