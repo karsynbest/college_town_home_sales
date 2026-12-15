@@ -124,10 +124,6 @@ figcaption {
   margin-left: 50%;
   border-left: 1px solid;
 }
-.split i[style*="negative"] {
-  transform: translateX(-100%);
-  margin-left: 0 !important;
-}
 .row svg {
   width: 100%;
   max-height: 22px;
@@ -192,29 +188,6 @@ input {
   height: 12px;
   border-radius: 50%;
 }
-.hist {
-  display: flex;
-  position: relative;
-  align-items: end;
-  font-size: 12px;
-  text-align: center;
-  margin: 20px 0;
-}
-.hist div {
-  flex: 1;
-  min-width: 0;
-}
-.hist i {
-  display: block;
-  background: var(--blue);
-  margin: 4px 1px;
-}
-.hist em {
-  position: absolute;
-  top: 0;
-  bottom: 20px;
-  border-left: 3px dashed var(--ink);
-}
 @media (min-width: 701px) {
   .row {
     grid-template-columns: 27% 1fr 175px;
@@ -224,12 +197,6 @@ input {
   }
   .row strong {
     text-align: right;
-  }
-}
-@media (max-width: 620px) {
-  .hist span {
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
   }
 }
 @font-face {
@@ -545,7 +512,9 @@ nav summary::after {
   border-radius: 14px;
   box-shadow: 0 10px 36px #173e3226;
   width: min(440px, 100%);
-  max-height: 75vh;
+  max-height: calc(100vh - 90px);
+  max-height: calc(100dvh - 90px);
+  overscroll-behavior: contain;
   overflow: auto;
 }
 #directory a {
@@ -759,5 +728,489 @@ figcaption {
   #insights article,
   #methods article {
     font-size: 16px;
+  }
+}
+
+/* Scales share the same grid as their marks. */
+figure {
+  container-type: inline-size;
+}
+.axis,
+.row,
+#q2 .row,
+#summary .row {
+  display: grid;
+  grid-template-columns: var(--columns, 28% minmax(0, 1fr) 180px);
+  gap: 18px;
+  align-items: center;
+  padding: 11px 10px;
+  font-size: 15px;
+}
+#q2 figure {
+  --columns: 24% minmax(0, 1fr) 250px;
+}
+.axis {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--green);
+  padding-block: 14px;
+}
+.axis > span:last-child {
+  text-align: right;
+}
+.ticks {
+  position: relative;
+  height: 21px;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.ticks span:nth-child(2) {
+  left: 25%;
+}
+.ticks span:nth-child(3) {
+  left: 50%;
+}
+.ticks span:nth-child(4) {
+  left: 75%;
+}
+.ticks span:last-child {
+  left: 100%;
+  transform: translateX(-100%);
+}
+.ticks span:first-child {
+  left: 0;
+  transform: none;
+}
+.track {
+  height: 12px;
+}
+.track::after {
+  content: "";
+  position: absolute;
+  inset: -3px 0;
+  background: linear-gradient(
+      to right,
+      transparent calc(100% - 1px),
+      currentColor 0
+    )
+    0 0/25% 100%;
+  opacity: 0.21;
+  pointer-events: none;
+}
+.split::after {
+  left: -100%;
+}
+.track .loss {
+  transform: translateX(-100%);
+  background: var(--negative);
+}
+.paired b {
+  z-index: 1;
+  font-size: 17px;
+}
+.paired b:first-child {
+  top: 18%;
+  color: var(--green);
+}
+.paired b:last-child {
+  top: 82%;
+}
+.row:hover,
+.row:focus-visible,
+.mark:hover,
+.mark:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--green);
+  border-radius: 6px;
+}
+.rankLabels {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  color: var(--green);
+  font-weight: bold;
+  border-bottom: 1px solid var(--line);
+}
+.slope {
+  font-size: 15px;
+}
+@container (max-width: 730px) {
+  .axis,
+  .row,
+  #summary .row,
+  #q2 .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 9px;
+    padding: 13px 9px;
+  }
+  .axis > span:first-child,
+  .ticks,
+  .row .track {
+    grid-column: 1/-1;
+  }
+  .axis > span:last-child {
+    display: none;
+  }
+  .row .track {
+    grid-row: 2;
+  }
+  .row strong {
+    max-width: 150px;
+    text-align: right;
+  }
+  #q2 .row strong {
+    grid-column: 1/-1;
+    grid-row: 3;
+    max-width: none;
+    text-align: left;
+    font-size: 14px;
+  }
+  .slope {
+    font-size: 14px;
+  }
+  .slope > div > div {
+    height: 58px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+}
+@container (max-width:420px) {
+  .comparison .ticks span:nth-child(even) {
+    display: none;
+  }
+  .row strong {
+    max-width: 120px;
+  }
+  .row {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Responsive monthly and distance distributions */
+.plot {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  grid-template-rows: auto 240px auto;
+  margin: 12px 8px 0 0;
+  row-gap: 30px;
+}
+.countTitle,
+.categoryTitle {
+  grid-column: 1/-1;
+  font-size: 15px;
+  font-weight: 700;
+}
+.categoryTitle {
+  text-align: center;
+  padding-top: 10px;
+}
+.plot .ticks {
+  height: 100%;
+  grid-column: 1;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: space-between;
+  padding-right: 10px;
+  text-align: right;
+}
+.plot .ticks span {
+  position: static;
+  transform: none;
+  line-height: 20px;
+}
+.marks {
+  position: relative;
+  display: flex;
+  border-left: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  background: linear-gradient(var(--line) 1px, transparent 1px) 0 0/100% 25%;
+}
+.marks svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.mark {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.mark span,
+.mark strong {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.mark span {
+  top: calc(100% + 9px);
+}
+.mark strong {
+  bottom: calc(var(--size) + 10px);
+}
+.mark i {
+  position: absolute;
+  background: var(--blue);
+  inset: auto 1px 0;
+  height: var(--size);
+  border-radius: 4px 4px 0 0;
+}
+.monthly .mark i {
+  width: 14px;
+  height: 14px;
+  left: 50%;
+  bottom: var(--size);
+  transform: translate(-50%, 50%);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+.monthly .peak i,
+.peak strong {
+  background: var(--sun);
+}
+.peak strong {
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+.medianLine {
+  position: absolute;
+  left: var(--median);
+  bottom: 0;
+  height: 100%;
+  border-left: 3px dashed var(--ink);
+  pointer-events: none;
+}
+.legend {
+  font-size: 15px;
+  margin: 0 0 18px;
+}
+.legend::before {
+  content: "";
+  display: inline-block;
+  width: 26px;
+  border-top: 3px dashed;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+@container (max-width:800px) {
+  .plot {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    --label: 54px;
+    --count: 48px;
+  }
+  .categoryTitle {
+    order: -2;
+    padding: 0;
+    text-align: left;
+  }
+  .countTitle {
+    order: -1;
+    color: var(--green);
+  }
+  .countTitle::after {
+    content: " →";
+  }
+  .plot .ticks {
+    display: block;
+    height: 22px;
+    padding: 0;
+    margin: 0 var(--count) 0 var(--label);
+  }
+  .plot .ticks span {
+    position: absolute;
+    line-height: 1.4;
+    transform: translateX(-50%);
+  }
+  .plot .ticks span:first-child {
+    transform: none;
+  }
+  .plot .ticks span:last-child {
+    transform: translateX(-100%);
+  }
+  .marks {
+    margin: 0 var(--count) 0 var(--label);
+    display: block;
+    background: linear-gradient(to left, var(--line) 1px, transparent 1px) 0
+      0/25% 100%;
+  }
+  .marks svg {
+    display: none;
+  }
+  .mark {
+    height: 36px;
+  }
+  .mark span,
+  .mark strong {
+    transform: none;
+    top: 50%;
+    translate: 0 -50%;
+    bottom: auto;
+    left: auto;
+  }
+  .mark span {
+    right: calc(100% + 8px);
+  }
+  .mark strong {
+    left: calc(100% + 6px);
+  }
+  .mark i,
+  .monthly .mark i {
+    width: var(--size);
+    inset: 2px auto 2px 0;
+    height: auto;
+    border: none;
+    transform: none;
+    border-radius: 0 4px 4px 0;
+  }
+  .monthly .mark i {
+    top: 7px;
+    bottom: 7px;
+  }
+  .monthly .peak i {
+    background: var(--green);
+  }
+  .medianLine {
+    top: var(--median);
+    left: 0;
+    width: 100%;
+    height: 0;
+    border: 0;
+    border-top: 3px dashed var(--ink);
+  }
+}
+@container (max-width:385px) {
+  .plot .ticks span:nth-child(even) {
+    display: none;
+  }
+}
+
+/* Campus markers, controls and shared tooltip */
+#map svg {
+  display: block;
+  width: 100%;
+  stroke: #173e32;
+  stroke-width: 1.6;
+  fill: #173e32;
+}
+#map .pin {
+  width: clamp(22px, 4vw, 26px);
+  height: clamp(22px, 4vw, 26px);
+  box-shadow: 0 2px 5px #173e3240;
+}
+.pin::after {
+  content: "";
+  position: absolute;
+  inset: 31%;
+  background: #f3eeb6;
+  border-radius: 50%;
+}
+.pin:is(:focus, :hover, .active)::after {
+  background: #173e32;
+}
+#map .pin.active {
+  box-shadow: 0 0 0 4px #173e3240;
+}
+#tooltip {
+  position: fixed;
+  width: max-content;
+  z-index: 30;
+  max-width: min(330px, calc(100vw - 16px));
+  padding: 10px 14px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 650;
+  font-size: 15px;
+  border-radius: 9px;
+  box-shadow: 0 5px 18px #173e3233;
+  pointer-events: none;
+}
+input,
+select,
+button {
+  font-variant-numeric: tabular-nums;
+}
+.controls label,
+form label {
+  color: var(--green);
+  font-size: 15px;
+}
+input[type="number"],
+select {
+  font-size: 16px;
+  min-height: 44px;
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--green) 55%, var(--paper));
+  font-weight: 550;
+}
+input[type="range"] {
+  min-height: 24px;
+  cursor: pointer;
+}
+input:hover,
+select:hover {
+  border-color: var(--green);
+}
+#resetFilters,
+#places button {
+  font-weight: 700;
+}
+#resetFilters:hover,
+#places button:hover {
+  background: var(--green);
+  text-decoration: none;
+}
+.mark strong {
+  z-index: 1;
+  background: var(--paper);
+  border-radius: 3px;
+}
+.peak strong {
+  background: var(--sun);
+}
+@container (min-width:801px) {
+  .mark strong {
+    padding-inline: 3px;
+  }
+}
+@container (max-width:385px) {
+  .comparison .row span {
+    overflow-wrap: normal;
+  }
+}
+#places strong {
+  display: block;
+  margin-bottom: 10px;
+}
+#places .controls button {
+  min-height: 42px;
+}
+
+@container (min-width:801px) {
+  .plot .ticks {
+    margin-top: -10px;
+    height: calc(100% + 20px);
+  }
+}
+#mapHint {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+@media (max-width: 700px) {
+  #mapHint {
+    min-height: 68px;
   }
 }

@@ -8,17 +8,68 @@ const join = (a) => new Intl.ListFormat("en").format(a);
 const winners = (a, v) => join(a.filter((x) => x.v === v).map((x) => x.name));
 const extremes = (a, f) => `${winners(a, a[0].v)} (${f(a[0].v)})`;
 let all, scope, cities, campuses, years, bedrooms, results;
+// Round up to a readable interval, keeping zero in the scale.
+function scale(max, steps = 4, integer = false) {
+  const target = Math.max(max, 1) / steps;
+  const base = 10 ** Math.floor(Math.log10(target));
+  const interval =
+    [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((x) => x * base >= target) *
+    base;
+  return steps * (integer ? Math.ceil(interval) : interval);
+}
+function ticks(limit, format, split = false) {
+  return `<div class="ticks">${[0, 1, 2, 3, 4]
+    .map((i) => {
+      const n = limit * (split ? (i - 2) / 2 : i / 4);
+      const text =
+        format === money && n >= 1000000
+          ? "$" + num(n / 1000000) + "M"
+          : format === money && Math.abs(n) >= 1000
+            ? "$" + num(n / 1000) + "k"
+            : format === pct
+              ? num(n) + "%"
+              : format === money
+                ? money(n)
+                : num(n);
+      return `<span>${text}</span>`;
+    })
+    .join("")}</div>`;
+}
 function chart(a, label, format, highlight, detail = () => "", type = "bar") {
-  const max = Math.max(1, ...a.map((x) => Math.abs(x.v)));
-  return `<figure><figcaption>${label}</figcaption>${a
-    .map(
-      (
-        x,
-      ) => `<div class="row ${highlight(x) ? "hit" : ""}"><span>${x.name}</span>
- <div class="track ${type}"><i style="width:${(100 * Math.abs(x.v)) / max}%;${x.v < 0 ? "margin-left:auto;background:var(--negative)" : ""}"></i></div>
- <strong>${x.v === null ? "—" : format(x.v)}${detail(x)}</strong></div>`,
-    )
-    .join("")}</figure>`;
+  const paired = type === "paired",
+    split = type === "split";
+  const limit = scale(
+    Math.max(
+      ...a.map((x) => (paired ? Math.max(x.med, x.avg) : Math.abs(x.v))),
+    ),
+    split ? 2 : 4,
+    format !== pct,
+  );
+  const units = paired
+    ? "Sale price (USD)"
+    : format === money
+      ? "Median price (USD)"
+      : format === pct
+        ? split
+          ? "Change (%)"
+          : "Tax burden (%)"
+        : "Median time (days)";
+  const category = label.includes("by campus") ? "Campus" : "City";
+  return `<figure class="comparison"><figcaption>${label}</figcaption>
+ <div class="axis"><span>${category} · ${units}</span>${ticks(limit, format, split)}<span>${paired ? "Median / Mean · Gap" : type === "dot" || label.endsWith("· Sales") ? "Median · Sales" : "Value"}</span></div>
+ ${a
+   .map((x) => {
+     const text = paired
+       ? `${money(x.med)} / ${money(x.avg)} · ${pct(x.v)}`
+       : (x.v === null ? "—" : format(x.v)) + detail(x);
+     const mark = paired
+       ? `<b style="left:${(100 * x.med) / limit}%">●</b><b style="left:${(100 * x.avg) / limit}%">◆</b>`
+       : x.v === null
+         ? ""
+         : `<i class="${x.v < 0 ? "loss" : ""}" style="width:${(100 * Math.abs(x.v)) / limit}%"></i>`;
+     return `<div class="row ${highlight(x) ? "hit" : ""}" tabindex="0" data-tip="${x.name} · ${text}${detail(x) ? "" : " · " + num(x.n) + " sales"}"><span>${x.name}</span><div class="track ${type}">${mark}</div><strong>${text}</strong></div>`;
+   })
+   .join("")}</figure>`;
 }
 function answer(text, graph) {
   return `<p class="answer">${text}</p>${graph}`;
@@ -34,7 +85,6 @@ function showFixed() {
     x.v ? `${x.v > 0 ? "up" : "down"} ${Math.abs(x.v)}` : "unchanged";
   const moved = c.filter((x) => x.v);
   const gap = b[0];
-  const maxPrice = Math.max(...b.map((x) => x.avg));
   el("analysis").insertAdjacentHTML(
     "beforeend",
     [
@@ -51,7 +101,14 @@ function showFixed() {
         "Where does the mean exceed the median by the most?",
         answer(
           `${extremes(b, pct)} leads across all sales. A sale of ${money(gap.max)} in ${gap.name} pulls the mean up to ${money(gap.avg)}, while the median depends only on the middle prices (${money(gap.med)}).`,
-          `<figure><figcaption>City prices · ● Median / ◆ Mean (USD) · Gap</figcaption>${b.map((x) => `<div class="row ${top(b)(x) ? "hit" : ""}"><span>${x.name}</span><div class="track"><b style="left:${(100 * x.med) / maxPrice}%">●</b><b style="left:${(100 * x.avg) / maxPrice}%">◆</b></div><strong>${money(x.med)} / ${money(x.avg)} · ${pct(x.v)}</strong></div>`).join("")}</figure>`,
+          chart(
+            b,
+            "City prices · ● Median / ◆ Mean · Percentage gap",
+            money,
+            top(b),
+            () => "",
+            "paired",
+          ),
         ),
       ),
       panel(
@@ -211,10 +268,9 @@ function scenario(i) {
   const a = query(i);
   if (i === 10) {
     if (!a.n) return answer(empty, "");
-    const max = Math.max(...a.bins);
     return answer(
       `${num(a.n)} qualifying sales near ${val("campus")} have a median distance of ${+a.v.toFixed(2)} miles.`,
-      `<figure><figcaption>Sales by distance · One-mile intervals from campus</figcaption><div class="hist">${a.bins.map((n, j) => `<div><span>${n}</span><i style="height:${(125 * n) / max}px"></i>${j}</div>`).join("")}<em style="left:${(100 * a.v) / a.bins.length}%"></em></div>Interval start (miles) · Vertical line marks the median</figure>`,
+      distanceChart(a),
     );
   }
   if (i === 9) {
@@ -296,19 +352,42 @@ function explore() {
  <div class="pair">${["near", "far"].map((id, i) => field(id, (i ? "Max" : "Min") + " miles", i ? limit : 0, `max="${limit}" step="0.1"`) + `<input aria-label="${id} distance slider" type="range" id="${id}Slider" min="0" max="${limit}" step=".1">`).join("")}</div>
  ${select("feature", "Basement", ["Any", "Yes", "No", "Unknown"])}
  <button type="button" id="resetFilters">Reset filters</button></form></div>
- <div class="card"><h3>Campus map</h3>Select a campus to filter sales, then narrow by city.
+ <div class="card"><h3>Campus map</h3><span id="mapHint">Select a campus to filter sales, then narrow by city.</span>
  <div id="map"></div><div id="places"></div><div id="summary"></div></div></div>
  <details class="card" open><summary>Compare two cities</summary><p>Uses Explore filters except location.</p><div class="pair" id="compare">${["first", "second"].map((id, i) => `<div>${select(id, "City " + (i + 1), cities, i ? "Urbana, IL" : "Champaign, IL")}<p id="${id}Info"></p></div>`).join("")}</div></details>
  <details class="card" open><summary>Sales by city</summary><table><thead><tr>${["City", "Median price", "Sales"].map((s, i) => `<th><button data-key="${["name", "v", "n"][i]}">${s}<svg viewBox="0 0 12 12" width="12"><path fill="currentColor" d="M1 7h10l-5 5zM1 5h10L6 0z"/></svg></button></th>`).join("")}</tr></thead><tbody id="table"></tbody></table></details>`;
+  const stems = [];
   for (const campus of campuses) {
     const rows = all.filter((x) => x.campus === campus);
     const names = [...new Set(rows.map((x) => x.city))].sort();
     const pin = document.createElement("button");
     pin.className = "pin";
-    pin.title = campus;
+    pin.dataset.tip = campus;
     pin.setAttribute("aria-label", campus);
-    pin.style.left = ((126 + median(rows, "lon")) / 60) * 100 + "%";
-    pin.style.top = ((50 - median(rows, "lat")) / 27) * 100 + "%";
+    const x = ((126 + median(rows, "lon")) / 60) * 100;
+    const y = ((50 - median(rows, "lat")) / 27) * 100;
+    // Offset the buttons in the crowded Midwest and East. Leader lines end at actual coordinates.
+    const offsets = {
+      Purdue: [69, 44],
+      Pennsylvania: [89, 23],
+      Iowa: [43, 29],
+      Carolina: [91, 66],
+      Florida: [77, 86],
+      Georgia: [61, 68],
+      Illinois: [52, 50],
+      Michigan: [74, 13],
+      Virginia: [91, 44],
+      Wisconsin: [57, 12],
+      Davis: [11, 44],
+    };
+    const [cx, cy] = Object.entries(offsets).find(([key]) =>
+      campus.includes(key),
+    )?.[1] ?? [x, y];
+    pin.style.left = cx + "%";
+    pin.style.top = cy + "%";
+    stems.push(
+      `<path d="M${cx * 6} ${cy * 2.7}L${x * 6} ${y * 2.7}"/><circle cx="${x * 6}" cy="${y * 2.7}" r="3.3"/>`,
+    );
     pin.onclick = () => {
       el("places").innerHTML =
         `<strong>${campus}</strong><div class="controls">${names.map((x) => `<button>${x}</button>`).join("")}</div>`;
@@ -324,6 +403,10 @@ function explore() {
     };
     el("map").append(pin);
   }
+  el("map").insertAdjacentHTML(
+    "afterbegin",
+    `<svg viewBox="0 0 600 270" aria-hidden="true">${stems.join("")}</svg>`,
+  );
   el("filters").onsubmit = (e) => e.preventDefault();
   el("resetFilters").onclick = () => {
     el("filters").reset();
@@ -377,15 +460,18 @@ function refresh(item) {
   const selected = all.find(
     (x) => x.city === val("area") || x.campus === val("area"),
   )?.campus;
-  for (const pin of el("map").children)
-    pin.classList.toggle("active", pin.title === selected);
+  for (const pin of el("map").querySelectorAll(".pin")) {
+    const active = pin.dataset.tip === selected;
+    pin.classList.toggle("active", active);
+    pin.setAttribute("aria-pressed", String(active));
+  }
   const data = group(rows, "city", (a) => median(a));
   el("summary").innerHTML = rows.length
     ? chart(
         data.slice().sort(descending).slice(0, 3),
         "Highest median prices · " + val("area"),
         money,
-        () => false,
+        (x) => x.v === Math.max(...data.map((d) => d.v)),
       )
     : '<p role="status">' + empty + "</p>";
   for (const key of ["first", "second"]) {
@@ -441,25 +527,58 @@ el("mode").onclick = () => {
   el("mode").textContent = dark ? "Light mode" : "Dark mode";
 };
 function rankChart(rows, shift) {
-  return `<figure><figcaption>Mean price rank · All sales → In range</figcaption><div class="slope">
- <div>${rows.map((x) => `<div class="${x.v ? "hit" : ""}">${x.name} <strong>${x.start}</strong></div>`).join("")}</div>
+  return `<figure><figcaption>City rank by mean sale price · 1 is highest</figcaption><div class="rankLabels"><span>All sales</span><span>In range</span></div><div class="slope">
+ <div>${rows.map((x) => `<div tabindex="0" data-tip="${x.name} · ${money(x.raw)} → ${money(x.filtered)} · ${shift(x)}" class="${x.v ? "hit" : ""}">${x.name} <strong>${x.start}</strong></div>`).join("")}</div>
  <svg viewBox="0 0 100 ${rows.length * 40}" preserveAspectRatio="none" aria-hidden="true">${rows.map((x) => `<path d="M0 ${40 * x.start - 20} L100 ${40 * x.end - 20}" stroke="var(--${x.v ? "green" : "blue"})" vector-effect="non-scaling-stroke" stroke-width="${x.v ? 3 : 1}"/>`).join("")}</svg>
  <div>${[...rows]
    .sort((a, b) => a.end - b.end)
    .map(
      (x) =>
-       `<div class="${x.v ? "hit" : ""}"><strong>${x.end}</strong> ${x.name}</div>`,
+       `<div tabindex="0" data-tip="${x.name} · ${money(x.raw)} → ${money(x.filtered)} · ${shift(x)}" class="${x.v ? "hit" : ""}"><strong>${x.end}</strong> ${x.name}</div>`,
    )
    .join("")}</div></div></figure>`;
 }
-function monthChart(rows, peak) {
-  const y = (x) => 145 - (120 * x.v) / (peak || 1);
-  return `<figure><figcaption>Sales by closing month · ${val("period")}</figcaption><svg viewBox="0 0 360 174" role="img" aria-label="Monthly sales counts">
- <path d="M15 145H345" stroke="currentColor"/>
- <polyline fill="none" stroke="var(--green)" stroke-width="2" points="${rows.map((x, i) => [15 + i * 30, y(x)].join(",")).join(" ")}"/>
- ${rows.map((x, i) => `<g transform="translate(${15 + i * 30} 0)" text-anchor="middle" fill="currentColor" font-size="11"><circle cy="${y(x)}" r="4" stroke="currentColor" fill="${x.v === peak ? "var(--sun)" : "var(--blue)"}"/><text y="${y(x) - 10}" font-weight="bold">${x.v}</text><text y="164">${x.name.slice(0, 3)}</text></g>`).join("")}</svg></figure>`;
+// Keep exact values at a fixed text size. Narrow cards swap axes.
+function series(title, category, items, medianMiles = null) {
+  const monthly = medianMiles === null;
+  const maximum = scale(Math.max(...items.map((d) => d.count)), 4, true);
+  const step = 100 / items.length;
+  const medianPosition = medianMiles * step;
+  const line = monthly
+    ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${items.map((d, i) => [(i + 0.5) * step, 100 - (100 * d.count) / maximum].join(",")).join(" ")}" fill="none" stroke="var(--green)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>`
+    : "";
+  return `<figure class="series"><figcaption>${title}</figcaption>
+ ${monthly ? "" : `<p class="legend">Median ${+medianMiles.toFixed(2)} mi · Each range includes the starting mile and excludes the ending mile.</p>`}
+ <div class="plot ${monthly ? "monthly" : "distance"}">
+ <div class="countTitle">Number of sales</div>${ticks(maximum, num)}
+ <div class="marks">${line}${items.map((d) => `<div class="mark ${d.best ? "peak" : ""}" tabindex="0" data-tip="${d.name} · ${num(d.count)} sales" style="--size:${(100 * d.count) / maximum}%"><span>${d.label}</span><i></i><strong>${num(d.count)}</strong></div>`).join("")}
+ ${monthly ? "" : `<div class="medianLine" style="--median:${medianPosition}%"></div>`}</div>
+ <div class="categoryTitle">${category}</div></div></figure>`;
 }
-
+function monthChart(rows, peak) {
+  return series(
+    `Monthly sales · ${val("town")} · ${val("period")}`,
+    "Closing month",
+    rows.map((x) => ({
+      name: x.name,
+      label: x.name.slice(0, 3),
+      count: x.v,
+      best: peak > 0 && x.v === peak,
+    })),
+  );
+}
+function distanceChart(a) {
+  return series(
+    "Sales by distance · One-mile intervals",
+    "Distance to campus (miles)",
+    a.bins.map((count, i) => ({
+      name: `${i} to under ${i + 1} miles`,
+      label: `${i}–${i + 1}`,
+      count,
+    })),
+    a.v,
+  );
+}
 function navigation() {
   const links = [...document.querySelectorAll(".sections a")];
   const topics = [
@@ -480,6 +599,9 @@ function navigation() {
     topics
       .map((topic, i) => `<a href="#q${i + 1}"><b>Q${i + 1}</b> ${topic}</a>`)
       .join("");
+  menu.addEventListener("toggle", () => {
+    if (menu.open) el("directory").scrollTop = 0;
+  });
   document.addEventListener("click", (e) => {
     if (!menu.contains(e.target) || e.target.closest("a")) menu.open = false;
   });
@@ -509,3 +631,43 @@ function navigation() {
   window.addEventListener("scroll", indicateSection, { passive: true });
   indicateSection();
 }
+
+// One tooltip for pointer, keyboard and touch. Clamp it inside the viewport.
+const tip = document.createElement("div");
+tip.id = "tooltip";
+tip.hidden = true;
+document.body.append(tip);
+function reveal(event) {
+  const target = event.target.closest("[data-tip]");
+  if (!target) return;
+  const map = target.closest("#map");
+  const hint = el("mapHint");
+  hint.style.visibility = map ? "hidden" : "";
+  tip.style.maxWidth = map ? hint.clientWidth + "px" : "";
+  tip.textContent = target.dataset.tip;
+  tip.hidden = false;
+  const r = (target.closest("#map") || target).getBoundingClientRect();
+  const center =
+    map || event.type === "focusin" ? r.left + r.width / 2 : event.clientX;
+  tip.style.left =
+    Math.max(
+      8,
+      Math.min(innerWidth - tip.offsetWidth - 8, center - tip.offsetWidth / 2),
+    ) + "px";
+  const above = r.top - tip.offsetHeight - 10;
+  tip.style.top =
+    (above > 76
+      ? above
+      : Math.min(innerHeight - tip.offsetHeight - 8, r.bottom + 10)) + "px";
+}
+function dismiss() {
+  tip.hidden = true;
+  if (el("mapHint")) el("mapHint").style.visibility = "";
+}
+for (const event of ["pointerover", "focusin", "pointerdown"])
+  document.addEventListener(event, reveal);
+for (const event of ["pointerout", "focusout", "scroll", "resize"])
+  window.addEventListener(event, dismiss, true);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") dismiss();
+});

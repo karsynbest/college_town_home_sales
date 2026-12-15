@@ -138,7 +138,63 @@ for campus, budget, minimum in [
         (campus, budget, minimum),
     ).fetchone()
 print("Q7–10 verified")
-p.click('.pin[title*="Illinois"]')
+p.goto("http://127.0.0.1:3000/")
+p.wait_for_selector("#table tr")
+campus_totals = sql("university", "med(sale_price)", price)
+assert len(campus_totals) == p.locator(".pin").count() == 11
+for width, height in [(1440, 900), (320, 568)]:
+    p.set_viewport_size(dict(width=width, height=height))
+    for campus, (count, median) in campus_totals.items():
+        pin = p.locator(f'.pin[aria-label="{campus}"]')
+        pin.evaluate("e=>e.scrollIntoView({block:'center'})")
+        pin.click(timeout=3000)
+        assert pin.get_attribute("aria-pressed") == "true"
+        assert p.input_value("#area") == campus
+        assert p.locator("#places strong").inner_text() == campus
+        assert p.locator("#stats strong").all_inner_texts()[:2] == [
+            f"{count:,}",
+            f"${math.floor(median+0.5):,}",
+        ]
+        assert (
+            sum(
+                int(x.replace(",", ""))
+                for x in p.locator("#table td:last-child").all_inner_texts()
+            )
+            == count
+        )
+        assert p.inner_html("#analysis") == fixed
+    p.click("#resetFilters")
+    print(width, "all 11 campus totals, medians and table counts verified")
+
+p.click("#jump summary")
+assert p.locator("#directory").evaluate(
+    "e=>e.scrollHeight>e.clientHeight && e.getBoundingClientRect().bottom<=innerHeight"
+)
+p.click('#directory [href="#q10"]')
+assert not p.locator("#jump").evaluate("e=>e.open")
+assert 60 <= p.locator("#q10").bounding_box()["y"] <= 100
+for theme in ("light", "dark"):
+    if theme == "dark":
+        p.click("#mode")
+    for selector in [
+        '.pin[data-tip*="Carolina"]',
+        "#q2 .hit",
+        "#q9 .peak",
+        "#q10 .mark:first-child",
+    ]:
+        item = p.locator(selector).first
+        item.evaluate("e=>e.scrollIntoView({block:'center'})")
+        p.mouse.move(0, 0)
+        item.hover()
+        tip = p.locator("#tooltip")
+        assert tip.is_visible() and tip.inner_text() == item.get_attribute("data-tip")
+        assert tip.evaluate(
+            "e=>{const r=e.getBoundingClientRect();return r.left>=0 && r.top>=0 && r.right<=innerWidth && r.bottom<=innerHeight}"
+        )
+p.click("#mode")
+print("Phone menu and both tooltip themes passed")
+
+p.click('.pin[data-tip*="Illinois"]')
 assert "Illinois" in p.input_value("#area")
 p.click("#places button")
 pick("year", 2025)
