@@ -129,7 +129,7 @@ function showFixed() {
             d,
             "Median price change by campus · 2024 to 2025 (%)",
             pct,
-            top(d),
+            (x) => top(d)(x) || x.v < 0,
             () => "",
             "split",
           ),
