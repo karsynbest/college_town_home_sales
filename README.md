@@ -1,51 +1,32 @@
-# [Your site's title]
+# College Town Home Sales
 
-## Start here (delete this section before you submit)
+[Visit the live site](https://karsynbest.github.io/college_town_home_sales/) · [Read the data description](docs/data_description_sheet.md)
 
-This repository is your starting point for the Home Sales case. It already holds the dataset, its description sheet, project instructions for your AI coding agent, and outlines of the README and agent log that the case asks for.
+How far does a home budget go near a university? This BDI 475 project compares 18 cities around 11 campuses. The live link serves the version on the main branch.
 
-1. **Turn on GitHub Pages.** In this repository, open **Settings**, then **Pages**. Under "Build and deployment," set **Source** to **GitHub Actions**. GitHub may suggest workflows to add. Skip them: this repository already has one, `.github/workflows/pages.yml`.
-2. **Publish for the first time.** Open the **Actions** tab, choose **Publish site to GitHub Pages** in the sidebar, click **Run workflow**, then click **Run workflow** again to confirm. If the tab already shows a failed run from when you created the repository, that's expected: Pages wasn't turned on yet. When the new run shows a green check, your site is at `https://your-username.github.io/your-repo-name/`. It shows a placeholder page until you replace `index.html`.
+## Using the site
 
-    From then on, every push to the main branch publishes the site within a few minutes. If the live site doesn't show a change, open the **Actions** tab. A red X means the publish failed, and the run's log says why.
-3. **Open the repository in your AI coding agent.** Its project instructions are in `AGENTS.md`. If your agent reads its instructions from a file with a different name, check its documentation and copy `AGENTS.md` to that name. Add to the instructions as you learn what your agent needs.
-4. **Read `docs/data_description_sheet.md`** before you ask the agent for any analysis.
-5. **Build in small steps,** as the setup guide describes. Add an entry to `AGENT_LOG.md` each time you work with the agent.
-6. **Fill in every section below** before you submit.
+- **Explore** selects sales by city or campus, sale year, bedroom count, price, distance and basement status. Click a campus on the map, sort the city table or compare two cities under the same non-location filters. Copy the URL to share selections.
+- **Q1–Q6** give fixed results for city prices, mean versus median, rank changes, annual price growth, time to contract and property taxes.
+- **Q7–Q10** have separate inputs for bedroom-specific prices, market speed in a price range, monthly sales and distance within a campus budget.
+- **Insights** examines how the price rule affects Athens and reflects on using a coding agent. **Data and methods** explains eligibility and missing values.
 
-| Path | What it is |
-|---|---|
-| `index.html` | A placeholder page. Replace it with your site. |
-| `data/college_town_home_sales.csv` | The dataset, version 1.0: 35,442 rows. Your site reads this file. |
-| `data/college_town_home_sales.xlsx`, `.sqlite`, `.duckdb`, `.parquet` | The same data in Excel, SQLite, DuckDB and Parquet formats, with identical values |
-| `docs/data_description_sheet.md` | What every column means, and five problems in the data |
-| `AGENTS.md` | Project instructions for your AI coding agent |
-| `AGENT_LOG.md` | Your agent log |
-| `scripts/` | Scripts that make smaller data files for the site |
-| `.github/workflows/pages.yml` | Publishes the site to GitHub Pages each time you push to main. It publishes your files as they are. If you switch to a framework that needs a build step, have your agent update it. |
+## Keyboard access
 
-Don't edit any of the five dataset files. Your site needs only the CSV file. The other formats make it easier to check numbers a second way, for example with a pivot table in Excel or a SQL query on the SQLite file. In SQLite and DuckDB, the table is named `home_sales`.
+Use Tab to enter a chart, arrow keys to read values and Home or End to reach the first or last value. Escape dismisses the tooltip or closes the navigation menu. The distance histogram uses the same one-mile intervals in both layouts. Missing distances count toward qualifying sales but do not enter the median or bins.
 
-## What this site is for
+## Calculations
 
-_Replace this line with your site's question and audience, or a short description of the site._
+Each listing ID represents one sale. The standard range includes both $10,000 and $5,000,000. Q2 includes all prices, Q3 compares both scopes and Q9 uses every dated sale for the selected city and year. Days on market require listing and contract dates. Q6 divides total taxes by total prices for sales with positive tax strictly below 10% of price. Medians, rankings and ties use unrounded data.
 
-## Live site
+## How it works
 
-https://your-username.github.io/your-repo-name/
+Built with ChatGPT Codex Cloud using plain HTML, CSS and JavaScript. GitHub Pages serves the repository root without a build step. The browser reads the original CSV, calculates results in sales.js and renders controls and charts in dashboard.js. Independent Python and SQLite checks use the supplied SQLite copy. No dataset files were modified.
 
-## Data notes
+The map uses locally rendered [US Atlas](https://github.com/topojson/us-atlas) Census state boundaries and median sale coordinates for each university. [DM Sans](FONT-LICENSE.txt) and [DM Serif Display](DISPLAY-LICENSE.txt) are served locally under the SIL Open Font License.
 
-_Replace this line. Say which rows you left out and why, and how each figure on the site is defined. "Five things that will bite you" in the description sheet lists the problems to cover._
+**Source** — College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Collected March 2026 from public listings. Reported values have not been independently verified against county records.
 
-## Tools we used
+## Verification
 
-_Replace this line with your AI coding agent or agents, and any libraries and other tools you used._
-
-## Citation
-
-College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.
-
-## Who did what
-
-_For teams: replace this line with each member's name and what they did. If you worked alone, delete this section._
+With Python Playwright and Chromium installed, serve the repository root on localhost port 3000 and run `python scripts/verify.py` from the root. This browser test compares the CSV calculations with read-only SQLite queries, exercises scenario inputs and filter restoration, and checks multiple screen widths.
